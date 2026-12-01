@@ -15,8 +15,22 @@ const selected = schemaFlag < 0
 const schema = relative(process.cwd(), resolve(selected));
 if (!Object.prototype.hasOwnProperty.call(datasourceUrls, schema)) throw new Error(`Unknown Prisma schema: ${schema}`);
 
+// The native Prisma migration engine uses different TLS parameters than pg.
+function prismaCliUrl(value: string | undefined) {
+  if (!value || !URL.canParse(value)) return value;
+  const url = new URL(value);
+  const ca = url.searchParams.get('sslrootcert');
+  if (url.searchParams.get('sslmode') !== 'verify-full' || !ca) return value;
+
+  url.searchParams.set('sslmode', 'require');
+  url.searchParams.set('sslaccept', 'strict');
+  url.searchParams.set('sslcert', ca);
+  url.searchParams.delete('sslrootcert');
+  return url.toString();
+}
+
 export default defineConfig({
   schema,
   migrations: { seed: 'node dist/prisma/migrate.js' },
-  datasource: { url: datasourceUrls[schema] },
+  datasource: { url: prismaCliUrl(datasourceUrls[schema]) },
 });
