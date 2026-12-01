@@ -119,7 +119,10 @@ describe('KafkaConsumerService configuration', () => {
     service.connect();
 
     expect(Consumer).toHaveBeenCalledWith(
-      expect.objectContaining({ sessionTimeout: 150_000, rebalanceTimeout: 150_000 }),
+      expect.objectContaining({
+        sessionTimeout: 150_000,
+        rebalanceTimeout: 150_000,
+      }),
     );
   });
 
