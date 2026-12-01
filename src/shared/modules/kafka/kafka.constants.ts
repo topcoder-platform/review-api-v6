@@ -10,6 +10,7 @@ export const KAFKA_TIMING_DEFAULTS = {
   requestTimeout: 30000,
   brokerTimeout: 5000,
   sessionTimeout: 60000,
+  rebalanceTimeout: 102_000, // Platformatic Kafka 2.8 default.
   heartbeatInterval: 3000,
   maxWaitTime: 5000,
 } as const;

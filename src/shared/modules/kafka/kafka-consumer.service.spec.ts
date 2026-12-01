@@ -93,6 +93,7 @@ describe('KafkaConsumerService configuration', () => {
       requestTimeout: 31000,
       timeout: 7000,
       sessionTimeout: 60000,
+      rebalanceTimeout: 102_000,
       heartbeatInterval: 3000,
       maxWaitTime: 5000,
       retries: 5,
@@ -107,6 +108,19 @@ describe('KafkaConsumerService configuration', () => {
       retries: 5,
       retryDelay: 100,
     });
+  });
+
+  it('allows a consumer session longer than the default rebalance timeout', () => {
+    const service = new KafkaConsumerService(
+      { ...options, requestTimeout: 120_000, sessionTimeout: 150_000 },
+      handlerRegistry,
+    );
+
+    service.connect();
+
+    expect(Consumer).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionTimeout: 150_000, rebalanceTimeout: 150_000 }),
+    );
   });
 
   it('preserves Platformatic defaults when optional timing values are omitted', () => {

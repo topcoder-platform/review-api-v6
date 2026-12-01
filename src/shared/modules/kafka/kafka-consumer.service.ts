@@ -881,6 +881,10 @@ export class KafkaConsumerService
 
     if (this.options.sessionTimeout !== undefined) {
       consumerOptions.sessionTimeout = this.options.sessionTimeout;
+      consumerOptions.rebalanceTimeout = Math.max(
+        KAFKA_TIMING_DEFAULTS.rebalanceTimeout,
+        this.options.sessionTimeout,
+      );
     }
 
     if (this.options.heartbeatInterval !== undefined) {
