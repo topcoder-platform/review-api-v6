@@ -237,3 +237,7 @@ overrides of these four keys with the global values before deployment. Parameter
 are consumed on deployment/task startup; changing Parameter Store alone does not
 replace running tasks. Existing role, scope, ownership and active-session checks
 continue after JWT verification.
+
+## Amazon MSK on ECS
+
+ECS injects `/config/common/global-appvar/MSK_IAM_BROKERS` as `MSK_IAM_BROKERS`. Set this SecureString to the comma-separated private IAM bootstrap addresses returned by MSK for the task region. The client verifies the broker certificate and signs each SASL/OAUTHBEARER handshake with its ECS task role. Provision its topic and consumer-group permissions before deployment. Local Kafka development can continue to use the existing broker settings.

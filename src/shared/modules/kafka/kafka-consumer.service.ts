@@ -1,3 +1,4 @@
+import { mskIamOptions } from './msk-iam';
 import {
   Injectable,
   OnModuleInit,
@@ -898,6 +899,9 @@ export class KafkaConsumerService
       consumerOptions.retryDelay = this.options.retry.initialRetryTime;
     }
 
+    const iam = mskIamOptions(this.options.brokers);
+    if (iam) return { ...consumerOptions, ...iam };
+
     const sasl = this.mapSaslOptions(this.options.sasl);
     if (sasl) {
       consumerOptions.sasl = sasl;
@@ -940,6 +944,9 @@ export class KafkaConsumerService
     if (this.options.retry?.initialRetryTime !== undefined) {
       producerOptions.retryDelay = this.options.retry.initialRetryTime;
     }
+
+    const iam = mskIamOptions(this.options.brokers);
+    if (iam) return { ...producerOptions, ...iam };
 
     const sasl = this.mapSaslOptions(this.options.sasl);
     if (sasl) {
