@@ -105,7 +105,7 @@ export class AiReviewEscalationController {
   @ApiOperation({
     summary: 'Create an AI review escalation',
     description:
-      'Roles: Admin, Copilot, Reviewer, Screener, Checkpoint Screener. Reviewer: creates with PENDING_APPROVAL (escalationNotes required) when challenge is in Review or Iterative Review phase. Screener/Checkpoint Screener: same PENDING_APPROVAL flow when challenge is in Screening or Checkpoint Screening phase. Admin/Copilot: direct unlock with APPROVED (approverNotes required). Override not allowed for passing decisions. Once an escalation is APPROVED for the decision, no further escalation or unlock actions are allowed.',
+      'Roles: Admin, Copilot, Reviewer, Screener, Checkpoint Screener. Reviewer: creates with PENDING_APPROVAL (escalationNotes required) when challenge is in AI Screening, Review, or Iterative Review phase. Screener/Checkpoint Screener: same PENDING_APPROVAL flow when challenge is in Screening or Checkpoint Screening phase. Admin/Copilot: direct unlock with APPROVED (approverNotes required). Override not allowed for passing decisions. Once an escalation is APPROVED for the decision, no further escalation or unlock actions are allowed.',
   })
   @ApiParam({
     name: 'id',
