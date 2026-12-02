@@ -86,39 +86,26 @@ export class AppealService {
       return where;
     }
 
-    const candidateAppeals = await this.prisma.appeal.findMany({
-      where,
-      select: {
-        reviewItemComment: {
-          select: {
-            reviewItem: {
-              select: {
-                review: {
-                  select: {
-                    submission: {
-                      select: {
-                        challengeId: true,
-                      },
-                    },
-                  },
-                },
-              },
+    // Group in PostgreSQL so the API never materializes one row per appeal
+    // just to discover the challenges needed for the visibility check.
+    const challenges = await this.prisma.submission.groupBy({
+      by: ['challengeId'],
+      where: {
+        challengeId: { not: null },
+        review: {
+          some: {
+            reviewItems: {
+              some: { reviewItemComments: { some: { appeal: { is: where } } } },
             },
           },
         },
       },
     });
-
     const candidateChallengeIds = Array.from(
       new Set(
-        candidateAppeals
-          .map((appeal) =>
-            String(
-              appeal.reviewItemComment?.reviewItem?.review?.submission
-                ?.challengeId ?? '',
-            ).trim(),
-          )
-          .filter((challengeId) => challengeId.length > 0),
+        challenges
+          .map(({ challengeId }) => challengeId?.trim())
+          .filter((id): id is string => Boolean(id)),
       ),
     );
 

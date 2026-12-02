@@ -10,6 +10,7 @@ import { CommonConfig } from '../../shared/config/common.config';
 import { LoggerService } from '../../shared/modules/global/logger.service';
 
 const prismaMock = {
+  submission: { groupBy: jest.fn() },
   appeal: {
     count: jest.fn(),
     findMany: jest.fn(),
@@ -46,6 +47,7 @@ const prismaErrorServiceMock = {
 } as unknown as any;
 
 const challengeApiServiceMock = {
+  filterChallengeIdsByWhitelist: jest.fn(),
   validateAppealResponseSubmission: jest.fn(),
   validateAppealSubmission: jest.fn(),
   getChallengeDetail: jest.fn(),
@@ -1086,6 +1088,66 @@ describe('AppealService.getAppeals', () => {
       },
     });
   });
+
+  it.each([undefined, 'resource-1'])(
+    'checks grouped challenge IDs before paginating interactive appeals (resource %s)',
+    async (resourceId) => {
+      const user = { userId: 'user-1' } as any;
+      const filter = resourceId ? { resourceId } : {};
+      prismaMock.submission.groupBy.mockResolvedValue([
+        { challengeId: 'hidden' },
+        { challengeId: 'visible' },
+      ]);
+      challengeApiServiceMock.filterChallengeIdsByWhitelist.mockResolvedValue([
+        'visible',
+      ]);
+      prismaMock.appeal.findMany.mockResolvedValue([]);
+      prismaMock.appeal.count.mockResolvedValue(0);
+
+      await service.getAppeals(user, resourceId, [], undefined, {
+        page: 2,
+        perPage: 2,
+      });
+
+      expect(prismaMock.submission.groupBy).toHaveBeenCalledWith({
+        by: ['challengeId'],
+        where: {
+          challengeId: { not: null },
+          review: {
+            some: {
+              reviewItems: {
+                some: {
+                  reviewItemComments: { some: { appeal: { is: filter } } },
+                },
+              },
+            },
+          },
+        },
+      });
+      expect(
+        challengeApiServiceMock.filterChallengeIdsByWhitelist,
+      ).toHaveBeenCalledWith(user, ['hidden', 'visible']);
+      const where = {
+        ...filter,
+        AND: [
+          {
+            reviewItemComment: {
+              reviewItem: {
+                review: {
+                  submission: { is: { challengeId: { in: ['visible'] } } },
+                },
+              },
+            },
+          },
+        ],
+      };
+      expect(prismaMock.appeal.findMany).toHaveBeenCalledTimes(1);
+      expect(prismaMock.appeal.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where, skip: 2, take: 2 }),
+      );
+      expect(prismaMock.appeal.count).toHaveBeenCalledWith({ where });
+    },
+  );
 
   it('keeps the simpler resourceId filter path when no review filters are provided', async () => {
     prismaMock.appeal.findMany.mockResolvedValue([]);
