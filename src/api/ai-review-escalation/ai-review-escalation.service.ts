@@ -5,20 +5,20 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../shared/modules/global/prisma.service';
-import { LoggerService } from 'src/shared/modules/global/logger.service';
-import { ResourcePrismaService } from 'src/shared/modules/global/resource-prisma.service';
+import { LoggerService } from '../../shared/modules/global/logger.service';
+import { ResourcePrismaService } from '../../shared/modules/global/resource-prisma.service';
 import {
   ChallengeApiService,
   ChallengeData,
-} from 'src/shared/modules/global/challenge.service';
-import { ChallengePrismaService } from 'src/shared/modules/global/challenge-prisma.service';
-import { JwtUser, isAdmin } from 'src/shared/modules/global/jwt.service';
+} from '../../shared/modules/global/challenge.service';
+import { ChallengePrismaService } from '../../shared/modules/global/challenge-prisma.service';
+import { JwtUser, isAdmin } from '../../shared/modules/global/jwt.service';
 import {
   EventBusSendEmailPayload,
   EventBusService,
-} from 'src/shared/modules/global/eventBus.service';
-import { MemberService } from 'src/shared/modules/global/member.service';
-import { CommonConfig } from 'src/shared/config/common.config';
+} from '../../shared/modules/global/eventBus.service';
+import { MemberService } from '../../shared/modules/global/member.service';
+import { CommonConfig } from '../../shared/config/common.config';
 import {
   CreateAiReviewEscalationDto,
   UpdateAiReviewEscalationDto,
@@ -32,6 +32,7 @@ import {
   AiReviewDecisionEscalationStatus as PrismaAiReviewDecisionEscalationStatus,
   Prisma,
   ReviewStatus,
+  SubmissionStatus,
 } from '@prisma/client';
 
 const MANUAL_OVERRIDE_PHASE_ROLE_MAP: Record<string, string[]> = {
@@ -163,9 +164,10 @@ export class AiReviewEscalationService {
       `Building pending reviews for unlocked submission ${submissionId} on challenge ${challengeId}`,
     );
 
-    const manualOverridePhaseNames = Object.keys(
-      MANUAL_OVERRIDE_PHASE_ROLE_MAP,
-    );
+    const phaseNames = [
+      ...Object.keys(MANUAL_OVERRIDE_PHASE_ROLE_MAP),
+      'AI Screening',
+    ];
 
     const challengePhases = await this.challengePrisma.$queryRaw<
       ManualOverrideChallengePhaseRow[]
@@ -182,12 +184,20 @@ export class AiReviewEscalationService {
       FROM "ChallengePhase"
       WHERE "challengeId" = ${challengeId}
         AND name IN (${Prisma.join(
-          manualOverridePhaseNames.map((phaseName) => Prisma.sql`${phaseName}`),
+          phaseNames.map((phaseName) => Prisma.sql`${phaseName}`),
         )})
     `);
 
-    const openChallengePhases = challengePhases.filter((phase) =>
-      this.isChallengePhaseCurrentlyOpen(phase),
+    // A held AI gate can outlive the scheduled start of human review.
+    const aiScreeningOpen = challengePhases.some(
+      (phase) => phase.name === 'AI Screening' && phase.isOpen,
+    );
+    const openChallengePhases = challengePhases.filter(
+      (phase) =>
+        phase.name !== 'AI Screening' &&
+        (aiScreeningOpen
+          ? phase.isOpen
+          : this.isChallengePhaseCurrentlyOpen(phase)),
     );
 
     this.logger.log(
@@ -829,7 +839,7 @@ They are requesting a manual override or secondary look at the AI Review results
     phaseErrorMessage: string,
     missingNotesErrorMessage: string,
   ): Promise<AiReviewDecisionEscalationResponseDto> {
-    const phaseOpen = await this.challengeApiService.isPhaseOpen(
+    const phaseOpen = await this.isOverridePhaseOpen(
       challengeId,
       allowedPhases,
     );
@@ -854,6 +864,25 @@ They are requesting a manual override or secondary look at the AI Review results
     });
 
     return mapEscalationToResponse(escalation);
+  }
+
+  private async unlockDecision(
+    tx: Prisma.TransactionClient,
+    decisionId: string,
+    submissionId: string,
+  ): Promise<void> {
+    await tx.aiReviewDecision.update({
+      where: { id: decisionId },
+      data: {
+        status: AiReviewDecisionStatus.HUMAN_OVERRIDE,
+        submissionLocked: false,
+        updatedAt: new Date(),
+      },
+    });
+    await tx.submission.updateMany({
+      where: { id: submissionId, status: SubmissionStatus.AI_FAILED_REVIEW },
+      data: { status: SubmissionStatus.ACTIVE },
+    });
   }
 
   private async createDirectUnlockEscalation(
@@ -918,14 +947,7 @@ They are requesting a manual override or secondary look at the AI Review results
           );
         }
 
-        await tx.aiReviewDecision.update({
-          where: { id: aiReviewDecisionId },
-          data: {
-            status: AiReviewDecisionStatus.HUMAN_OVERRIDE,
-            submissionLocked: false,
-            updatedAt: new Date(),
-          },
-        });
+        await this.unlockDecision(tx, aiReviewDecisionId, submissionId);
 
         if (pendingReviewInputs.length > 0) {
           await tx.review.createMany({
@@ -1071,8 +1093,8 @@ They are requesting a manual override or secondary look at the AI Review results
             dto,
             userId,
             challengeId,
-            ['Review', 'Iterative Review'],
-            'Override is only allowed when the challenge is in Review or Iterative Review phase.',
+            ['AI Screening', 'Review', 'Iterative Review'],
+            'Override is only allowed when the challenge is in AI Screening, Review, or Iterative Review phase.',
             'escalationNotes is required when creating an escalation as a Reviewer (reason/evidence).',
           );
         } else {
@@ -1122,20 +1144,50 @@ They are requesting a manual override or secondary look at the AI Review results
     return escalationResponse;
   }
 
+  private async isOverridePhaseOpen(
+    challengeId: string,
+    allowedPhases: string[],
+    challenge?: ChallengeData,
+  ): Promise<boolean> {
+    if (allowedPhases.includes('AI Screening')) {
+      const details =
+        challenge ??
+        (await this.challengeApiService.getChallengeDetail(challengeId));
+      if (
+        details.phases?.some(
+          (phase) => phase.name === 'AI Screening' && phase.isOpen,
+        )
+      ) {
+        return true;
+      }
+    }
+    return this.challengeApiService.isPhaseOpen(
+      challengeId,
+      allowedPhases.filter((name) => name !== 'AI Screening'),
+    );
+  }
+
   private async validatePhaseOpen(challengeId: string): Promise<void> {
     const challenge =
       await this.challengeApiService.getChallengeDetail(challengeId);
     const isDesignTrack = challenge.track === 'Design';
-    const isPhaseOpen = await this.challengeApiService.isPhaseOpen(
+    const isPhaseOpen = await this.isOverridePhaseOpen(
       challengeId,
       isDesignTrack
-        ? ['Screening', 'Checkpoint Screening', 'Review', 'Iterative Review']
-        : ['Review', 'Iterative Review'],
+        ? [
+            'Screening',
+            'Checkpoint Screening',
+            'AI Screening',
+            'Review',
+            'Iterative Review',
+          ]
+        : ['AI Screening', 'Review', 'Iterative Review'],
+      challenge,
     );
     if (!isPhaseOpen) {
       const message = isDesignTrack
-        ? 'Override is only allowed when the challenge is in Screening, Checkpoint Screening, Review, or Iterative Review phase.'
-        : 'Override is only allowed when the challenge is in Review or Iterative Review phase.';
+        ? 'Override is only allowed when the challenge is in Screening, Checkpoint Screening, AI Screening, Review, or Iterative Review phase.'
+        : 'Override is only allowed when the challenge is in AI Screening, Review, or Iterative Review phase.';
       throw new ForbiddenException(message);
     }
   }
@@ -1261,14 +1313,7 @@ They are requesting a manual override or secondary look at the AI Review results
             );
           }
 
-          await tx.aiReviewDecision.update({
-            where: { id: aiReviewDecisionId },
-            data: {
-              status: AiReviewDecisionStatus.HUMAN_OVERRIDE,
-              submissionLocked: false,
-              updatedAt: new Date(),
-            },
-          });
+          await this.unlockDecision(tx, aiReviewDecisionId, submissionId);
 
           if (pendingReviewInputs.length > 0) {
             await tx.review.createMany({

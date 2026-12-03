@@ -13,7 +13,7 @@
 
 Review API built on modern frameworks for managing all review-related Topcoder needs.
 
-Use Node.js 26.5.1 (see `.nvmrc`) and pnpm 11.15.1 for local development and builds.
+Use Node.js 26.13.1 (see `.nvmrc`) and pnpm 11.15.1 for local development and builds.
 
 The Docker build and runtime stages use the same Alpine release. The runtime
 installs Alpine's available Node.js package within the build's Node.js major
@@ -237,3 +237,7 @@ overrides of these four keys with the global values before deployment. Parameter
 are consumed on deployment/task startup; changing Parameter Store alone does not
 replace running tasks. Existing role, scope, ownership and active-session checks
 continue after JWT verification.
+
+## Amazon MSK on ECS
+
+ECS injects `/config/common/global-appvar/MSK_IAM_BROKERS` as `MSK_IAM_BROKERS`. Set this SecureString to the comma-separated private IAM bootstrap addresses returned by MSK for the task region. The client verifies the broker certificate and signs each SASL/OAUTHBEARER handshake with its ECS task role. Provision its topic and consumer-group permissions before deployment. Local Kafka development can continue to use the existing broker settings.

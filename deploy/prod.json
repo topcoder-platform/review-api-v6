@@ -6,7 +6,7 @@
   "deployRoleArn": "arn:aws:iam::409275337247:role/review-api-v6-prod-deploy",
   "taskRoleArn": "arn:aws:iam::409275337247:role/topcoder-submissions-role",
   "executionRoleArn": "arn:aws:iam::409275337247:role/ecsTaskExecutionRole",
-  "cluster": "tc-review-serverless",
+  "cluster": "Review",
   "service": "review-api-v6",
   "taskFamily": "review-api-v6",
   "circleciOrgId": "947bef5e-1669-415d-b83c-4fc85155b7df",
