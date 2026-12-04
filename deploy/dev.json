@@ -15,5 +15,8 @@
   "branch": "develop",
   "images": {
     "review-api-v6": "review-api-v6"
+  },
+  "imageUsers": {
+    "review-api-v6": "app"
   }
 }
