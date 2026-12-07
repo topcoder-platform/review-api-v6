@@ -6,7 +6,7 @@
   "deployRoleArn": "arn:aws:iam::811668436784:role/review-api-v6-dev-deploy",
   "taskRoleArn": "arn:aws:iam::811668436784:role/topcoder-submissions-role",
   "executionRoleArn": "arn:aws:iam::811668436784:role/ecsTaskExecutionRole",
-  "cluster": "tc-review-serverless",
+  "cluster": "Review",
   "service": "review-api-v6",
   "taskFamily": "review-api-v6",
   "circleciOrgId": "947bef5e-1669-415d-b83c-4fc85155b7df",
@@ -15,5 +15,13 @@
   "branch": "develop",
   "images": {
     "review-api-v6": "review-api-v6"
+  },
+  "imageUsers": {
+    "review-api-v6": "app"
+  },
+  "devJwtParameters": {
+    "review-api-v6": [
+      "/config/common/global-appvar/JWT_ISSUER_POLICIES"
+    ]
   }
 }

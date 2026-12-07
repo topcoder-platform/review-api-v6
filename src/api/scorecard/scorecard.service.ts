@@ -19,12 +19,15 @@ import {
   ScorecardSectionBaseDto,
   ScorecardWithGroupResponseDto,
   SearchScorecardQuery,
-} from 'src/dto/scorecard.dto';
-import { JwtUser } from 'src/shared/modules/global/jwt.service';
-import { PrismaService } from 'src/shared/modules/global/prisma.service';
+} from '../../dto/scorecard.dto';
+import {
+  JwtUser,
+  resolveAuditActor,
+} from '../../shared/modules/global/jwt.service';
+import { PrismaService } from '../../shared/modules/global/prisma.service';
 import { omit } from 'lodash';
-import { LoggerService } from 'src/shared/modules/global/logger.service';
-import { PrismaErrorService } from 'src/shared/modules/global/prisma-error.service';
+import { LoggerService } from '../../shared/modules/global/logger.service';
+import { PrismaErrorService } from '../../shared/modules/global/prisma-error.service';
 
 type ChildEntity = scorecardGroup | scorecardSection | scorecardQuestion;
 
@@ -121,7 +124,7 @@ export class ScoreCardService {
         });
       }
 
-      const userId = user.isMachine ? 'System' : (user.userId as string);
+      const userId = resolveAuditActor(user) ?? 'System';
 
       this.logger.log(
         `[updateScorecard] Updating scorecard with id: ${scorecardId}`,

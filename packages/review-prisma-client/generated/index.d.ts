@@ -3,7 +3,7 @@
  * Client
 **/
 
-import * as runtime from './runtime/library.js';
+import * as runtime from './runtime/client.js';
 import $Types = runtime.Types // general types
 import $Public = runtime.Types.Public
 import $Utils = runtime.Types.Utils
@@ -528,13 +528,15 @@ export const ChallengeReviewContextStatus: typeof $Enums.ChallengeReviewContextS
  * Type-safe database client for TypeScript & Node.js
  * @example
  * ```
- * const prisma = new PrismaClient()
+ * const prisma = new PrismaClient({
+ *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
+ * })
  * // Fetch zero or more Scorecards
  * const scorecards = await prisma.scorecard.findMany()
  * ```
  *
  *
- * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client).
+ * Read more in our [docs](https://pris.ly/d/client).
  */
 export class PrismaClient<
   ClientOptions extends Prisma.PrismaClientOptions = Prisma.PrismaClientOptions,
@@ -549,16 +551,18 @@ export class PrismaClient<
    * Type-safe database client for TypeScript & Node.js
    * @example
    * ```
-   * const prisma = new PrismaClient()
+   * const prisma = new PrismaClient({
+   *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
+   * })
    * // Fetch zero or more Scorecards
    * const scorecards = await prisma.scorecard.findMany()
    * ```
    *
    *
-   * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client).
+   * Read more in our [docs](https://pris.ly/d/client).
    */
 
-  constructor(optionsArg ?: Prisma.Subset<ClientOptions, Prisma.PrismaClientOptions>);
+  constructor(optionsArg ?: Prisma.PrismaClientConstructorArgs<ClientOptions>);
   $on<V extends U>(eventType: V, callback: (event: V extends 'query' ? Prisma.QueryEvent : Prisma.LogEvent) => void): PrismaClient;
 
   /**
@@ -578,7 +582,7 @@ export class PrismaClient<
    * const result = await prisma.$executeRaw`UPDATE User SET cool = ${true} WHERE email = ${'user@email.com'};`
    * ```
    *
-   * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/raw-database-access).
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
    */
   $executeRaw<T = unknown>(query: TemplateStringsArray | Prisma.Sql, ...values: any[]): Prisma.PrismaPromise<number>;
 
@@ -590,7 +594,7 @@ export class PrismaClient<
    * const result = await prisma.$executeRawUnsafe('UPDATE User SET cool = $1 WHERE email = $2 ;', true, 'user@email.com')
    * ```
    *
-   * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/raw-database-access).
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
    */
   $executeRawUnsafe<T = unknown>(query: string, ...values: any[]): Prisma.PrismaPromise<number>;
 
@@ -601,7 +605,7 @@ export class PrismaClient<
    * const result = await prisma.$queryRaw`SELECT * FROM User WHERE id = ${1} OR email = ${'user@email.com'};`
    * ```
    *
-   * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/raw-database-access).
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
    */
   $queryRaw<T = unknown>(query: TemplateStringsArray | Prisma.Sql, ...values: any[]): Prisma.PrismaPromise<T>;
 
@@ -613,7 +617,7 @@ export class PrismaClient<
    * const result = await prisma.$queryRawUnsafe('SELECT * FROM User WHERE id = $1 OR email = $2;', 1, 'user@email.com')
    * ```
    *
-   * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/raw-database-access).
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
    */
   $queryRawUnsafe<T = unknown>(query: string, ...values: any[]): Prisma.PrismaPromise<T>;
 
@@ -629,12 +633,11 @@ export class PrismaClient<
    * ])
    * ```
    * 
-   * Read more in our [docs](https://www.prisma.io/docs/concepts/components/prisma-client/transactions).
+   * Read more in our [docs](https://www.prisma.io/docs/orm/prisma-client/queries/transactions).
    */
-  $transaction<P extends Prisma.PrismaPromise<any>[]>(arg: [...P], options?: { isolationLevel?: Prisma.TransactionIsolationLevel }): $Utils.JsPromise<runtime.Types.Utils.UnwrapTuple<P>>
+  $transaction<P extends Prisma.PrismaPromise<any>[]>(arg: [...P], options?: { maxWait?: number, timeout?: number, isolationLevel?: Prisma.TransactionIsolationLevel }): $Utils.JsPromise<runtime.Types.Utils.UnwrapTuple<P>>
 
   $transaction<R>(fn: (prisma: Omit<PrismaClient, runtime.ITXClientDenyList>) => $Utils.JsPromise<R>, options?: { maxWait?: number, timeout?: number, isolationLevel?: Prisma.TransactionIsolationLevel }): $Utils.JsPromise<R>
-
 
   $extends: $Extensions.ExtendsHook<"extends", Prisma.TypeMapCb<ClientOptions>, ExtArgs, $Utils.Call<Prisma.TypeMapCb<ClientOptions>, {
     extArgs: ExtArgs
@@ -1069,14 +1072,6 @@ export namespace Prisma {
   export type DecimalJsLike = runtime.DecimalJsLike
 
   /**
-   * Metrics
-   */
-  export type Metrics = runtime.Metrics
-  export type Metric<T> = runtime.Metric<T>
-  export type MetricHistogram = runtime.MetricHistogram
-  export type MetricHistogramBucket = runtime.MetricHistogramBucket
-
-  /**
   * Extensions
   */
   export import Extension = $Extensions.UserArgs
@@ -1087,11 +1082,12 @@ export namespace Prisma {
   export import Exact = $Public.Exact
 
   /**
-   * Prisma Client JS version: 6.19.3
-   * Query Engine version: c2990dca591cba766e3b7ef5d9e8a84796e47ab7
+   * Prisma Client JS version: 7.10.1
+   * Query Engine version: d1b3f377ca835d73fd50954a5e22128b9ebdd6b8
    */
   export type PrismaVersion = {
     client: string
+    engine: string
   }
 
   export const prismaVersion: PrismaVersion
@@ -1222,6 +1218,19 @@ export namespace Prisma {
   };
 
   /**
+   * Resolved type of the argument passed to the `PrismaClient` constructor.
+   *
+   * When called without a narrower options type (the common case), this resolves
+   * to `PrismaClientOptions` directly, which produces a clear TypeScript error
+   * message (`not assignable to parameter of type 'PrismaClientOptions'`) when
+   * the argument is missing or incomplete. When the user supplies a narrower
+   * options type (e.g. via a literal), it falls back to `Subset` to keep
+   * filtering out unknown properties.
+   */
+  export type PrismaClientConstructorArgs<Options extends PrismaClientOptions> =
+    [PrismaClientOptions] extends [Options] ? PrismaClientOptions : Subset<Options, PrismaClientOptions>;
+
+  /**
    * SelectSubset
    * @desc From `T` pick properties that exist in `U`. Simple version of Intersection.
    * Additionally, it validates, if both select and include are present. If the case, it errors.
@@ -1253,7 +1262,7 @@ export namespace Prisma {
   type XOR<T, U> =
     T extends object ?
     U extends object ?
-      (Without<T, U> & U) | (Without<U, T> & T)
+      ((Without<T, U> & U) | (Without<U, T> & T)) & object
     : U : T
 
 
@@ -1514,9 +1523,6 @@ export namespace Prisma {
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
 
 
-  export type Datasources = {
-    db?: Datasource
-  }
 
   interface TypeMapCb<ClientOptions = {}> extends $Utils.Fn<{extArgs: $Extensions.InternalArgs }, $Utils.Record<string, any>> {
     returns: Prisma.TypeMap<this['params']['extArgs'], ClientOptions extends { omit: infer OmitOptions } ? OmitOptions : {}>
@@ -4446,14 +4452,6 @@ export namespace Prisma {
   export type ErrorFormat = 'pretty' | 'colorless' | 'minimal'
   export interface PrismaClientOptions {
     /**
-     * Overwrites the datasource url from your schema.prisma file
-     */
-    datasources?: Datasources
-    /**
-     * Overwrites the datasource url from your schema.prisma file
-     */
-    datasourceUrl?: string
-    /**
      * @default "colorless"
      */
     errorFormat?: ErrorFormat
@@ -4479,7 +4477,7 @@ export namespace Prisma {
      *  { emit: 'stdout', level: 'error' }
      * 
      * ```
-     * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/logging#the-log-option).
+     * Read more in our [docs](https://pris.ly/d/logging).
      */
     log?: (LogLevel | LogDefinition)[]
     /**
@@ -4493,9 +4491,28 @@ export namespace Prisma {
       isolationLevel?: Prisma.TransactionIsolationLevel
     }
     /**
-     * Instance of a Driver Adapter, e.g., like one provided by `@prisma/adapter-planetscale`
+     * A driver adapter that PrismaClient uses to connect to your database, such as the ones provided by `@prisma/adapter-pg`, `@prisma/adapter-libsql`, `@prisma/adapter-planetscale`, etc.
+     * 
+     * A driver adapter is **required** unless you connect to your database through Prisma Accelerate (in which case use `accelerateUrl` instead).
+     * 
+     * Learn more: https://pris.ly/d/driver-adapters
+     * 
+     * @example
+     * ```ts
+     * import { PrismaPg } from '@prisma/adapter-pg'
+     * import { PrismaClient } from './generated/prisma/client'
+     * 
+     * const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
+     * const prisma = new PrismaClient({ adapter })
+     * ```
      */
-    adapter?: runtime.SqlDriverAdapterFactory | null
+    adapter?: runtime.SqlDriverAdapterFactory
+    /**
+     * The Prisma Accelerate connection URL. Use this option to connect to your database through Prisma Accelerate instead of using a driver adapter to connect directly.
+     * 
+     * Learn more: https://pris.ly/d/accelerate
+     */
+    accelerateUrl?: string
     /**
      * Global configuration for omitting model fields by default.
      * 
@@ -4511,6 +4528,22 @@ export namespace Prisma {
      * ```
      */
     omit?: Prisma.GlobalOmitConfig
+    /**
+     * SQL commenter plugins that add metadata to SQL queries as comments.
+     * Comments follow the sqlcommenter format: https://google.github.io/sqlcommenter/
+     * 
+     * @example
+     * ```
+     * const prisma = new PrismaClient({
+     *   adapter,
+     *   comments: [
+     *     traceContext(),
+     *     queryInsights(),
+     *   ],
+     * })
+     * ```
+     */
+    comments?: runtime.SqlCommenterPlugin[]
   }
   export type GlobalOmitConfig = {
     scorecard?: scorecardOmit
@@ -6353,6 +6386,11 @@ export namespace Prisma {
      * Skip the first `n` scorecards.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of scorecards.
+     */
     distinct?: ScorecardScalarFieldEnum | ScorecardScalarFieldEnum[]
   }
 
@@ -7608,6 +7646,11 @@ export namespace Prisma {
      * Skip the first `n` scorecardGroups.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of scorecardGroups.
+     */
     distinct?: ScorecardGroupScalarFieldEnum | ScorecardGroupScalarFieldEnum[]
   }
 
@@ -8799,6 +8842,11 @@ export namespace Prisma {
      * Skip the first `n` scorecardSections.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of scorecardSections.
+     */
     distinct?: ScorecardSectionScalarFieldEnum | ScorecardSectionScalarFieldEnum[]
   }
 
@@ -10063,6 +10111,11 @@ export namespace Prisma {
      * Skip the first `n` scorecardQuestions.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of scorecardQuestions.
+     */
     distinct?: ScorecardQuestionScalarFieldEnum | ScorecardQuestionScalarFieldEnum[]
   }
 
@@ -11366,6 +11419,11 @@ export namespace Prisma {
      * Skip the first `n` reviews.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of reviews.
+     */
     distinct?: ReviewScalarFieldEnum | ReviewScalarFieldEnum[]
   }
 
@@ -12588,6 +12646,11 @@ export namespace Prisma {
      * Skip the first `n` reviewItems.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of reviewItems.
+     */
     distinct?: ReviewItemScalarFieldEnum | ReviewItemScalarFieldEnum[]
   }
 
@@ -13786,6 +13849,11 @@ export namespace Prisma {
      * Skip the first `n` reviewItemComments.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of reviewItemComments.
+     */
     distinct?: ReviewItemCommentScalarFieldEnum | ReviewItemCommentScalarFieldEnum[]
   }
 
@@ -14897,6 +14965,11 @@ export namespace Prisma {
      * Skip the first `n` reviewAudits.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of reviewAudits.
+     */
     distinct?: ReviewAuditScalarFieldEnum | ReviewAuditScalarFieldEnum[]
   }
 
@@ -16030,6 +16103,11 @@ export namespace Prisma {
      * Skip the first `n` appeals.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of appeals.
+     */
     distinct?: AppealScalarFieldEnum | AppealScalarFieldEnum[]
   }
 
@@ -17172,6 +17250,11 @@ export namespace Prisma {
      * Skip the first `n` appealResponses.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of appealResponses.
+     */
     distinct?: AppealResponseScalarFieldEnum | AppealResponseScalarFieldEnum[]
   }
 
@@ -18203,6 +18286,11 @@ export namespace Prisma {
      * Skip the first `n` reviewPendingSummaries.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of reviewPendingSummaries.
+     */
     distinct?: ReviewPendingSummaryScalarFieldEnum | ReviewPendingSummaryScalarFieldEnum[]
   }
 
@@ -19425,6 +19513,11 @@ export namespace Prisma {
      * Skip the first `n` challengeResults.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of challengeResults.
+     */
     distinct?: ChallengeResultScalarFieldEnum | ChallengeResultScalarFieldEnum[]
   }
 
@@ -20459,6 +20552,11 @@ export namespace Prisma {
      * Skip the first `n` contactRequests.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of contactRequests.
+     */
     distinct?: ContactRequestScalarFieldEnum | ContactRequestScalarFieldEnum[]
   }
 
@@ -21428,6 +21526,11 @@ export namespace Prisma {
      * Skip the first `n` reviewTypes.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of reviewTypes.
+     */
     distinct?: ReviewTypeScalarFieldEnum | ReviewTypeScalarFieldEnum[]
   }
 
@@ -22639,6 +22742,11 @@ export namespace Prisma {
      * Skip the first `n` reviewSummations.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of reviewSummations.
+     */
     distinct?: ReviewSummationScalarFieldEnum | ReviewSummationScalarFieldEnum[]
   }
 
@@ -22940,6 +23048,7 @@ export namespace Prisma {
     esId: string | null
     submittedDate: Date | null
     sha256Hash: string | null
+    aiAssisted: boolean | null
     createdAt: Date | null
     createdBy: string | null
     updatedAt: Date | null
@@ -22976,6 +23085,7 @@ export namespace Prisma {
     esId: string | null
     submittedDate: Date | null
     sha256Hash: string | null
+    aiAssisted: boolean | null
     createdAt: Date | null
     createdBy: string | null
     updatedAt: Date | null
@@ -23012,6 +23122,7 @@ export namespace Prisma {
     esId: number
     submittedDate: number
     sha256Hash: number
+    aiAssisted: number
     createdAt: number
     createdBy: number
     updatedAt: number
@@ -23074,6 +23185,7 @@ export namespace Prisma {
     esId?: true
     submittedDate?: true
     sha256Hash?: true
+    aiAssisted?: true
     createdAt?: true
     createdBy?: true
     updatedAt?: true
@@ -23110,6 +23222,7 @@ export namespace Prisma {
     esId?: true
     submittedDate?: true
     sha256Hash?: true
+    aiAssisted?: true
     createdAt?: true
     createdBy?: true
     updatedAt?: true
@@ -23146,6 +23259,7 @@ export namespace Prisma {
     esId?: true
     submittedDate?: true
     sha256Hash?: true
+    aiAssisted?: true
     createdAt?: true
     createdBy?: true
     updatedAt?: true
@@ -23269,6 +23383,7 @@ export namespace Prisma {
     esId: string | null
     submittedDate: Date | null
     sha256Hash: string | null
+    aiAssisted: boolean | null
     createdAt: Date
     createdBy: string | null
     updatedAt: Date | null
@@ -23324,6 +23439,7 @@ export namespace Prisma {
     esId?: boolean
     submittedDate?: boolean
     sha256Hash?: boolean
+    aiAssisted?: boolean
     createdAt?: boolean
     createdBy?: boolean
     updatedAt?: boolean
@@ -23371,6 +23487,7 @@ export namespace Prisma {
     esId?: boolean
     submittedDate?: boolean
     sha256Hash?: boolean
+    aiAssisted?: boolean
     createdAt?: boolean
     createdBy?: boolean
     updatedAt?: boolean
@@ -23408,6 +23525,7 @@ export namespace Prisma {
     esId?: boolean
     submittedDate?: boolean
     sha256Hash?: boolean
+    aiAssisted?: boolean
     createdAt?: boolean
     createdBy?: boolean
     updatedAt?: boolean
@@ -23445,6 +23563,7 @@ export namespace Prisma {
     esId?: boolean
     submittedDate?: boolean
     sha256Hash?: boolean
+    aiAssisted?: boolean
     createdAt?: boolean
     createdBy?: boolean
     updatedAt?: boolean
@@ -23453,7 +23572,7 @@ export namespace Prisma {
     uploadId?: boolean
   }
 
-  export type submissionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "legacySubmissionId" | "type" | "status" | "screeningScore" | "initialScore" | "finalScore" | "placement" | "userRank" | "markForPurchase" | "prizeId" | "fileSize" | "viewCount" | "systemFileName" | "isFileSubmission" | "thurgoodJobId" | "virusScan" | "eventRaised" | "url" | "memberId" | "challengeId" | "legacyChallengeId" | "submissionPhaseId" | "fileType" | "esId" | "submittedDate" | "sha256Hash" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy" | "legacyUploadId" | "uploadId", ExtArgs["result"]["submission"]>
+  export type submissionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "legacySubmissionId" | "type" | "status" | "screeningScore" | "initialScore" | "finalScore" | "placement" | "userRank" | "markForPurchase" | "prizeId" | "fileSize" | "viewCount" | "systemFileName" | "isFileSubmission" | "thurgoodJobId" | "virusScan" | "eventRaised" | "url" | "memberId" | "challengeId" | "legacyChallengeId" | "submissionPhaseId" | "fileType" | "esId" | "submittedDate" | "sha256Hash" | "aiAssisted" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy" | "legacyUploadId" | "uploadId", ExtArgs["result"]["submission"]>
   export type submissionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     upload?: boolean | submission$uploadArgs<ExtArgs>
     review?: boolean | submission$reviewArgs<ExtArgs>
@@ -23516,9 +23635,13 @@ export namespace Prisma {
       esId: string | null
       submittedDate: Date | null
       /**
-       * Lowercase hex SHA-256 digest of the uploaded file contents; null for URL-only submissions.
+       * Lowercase hex SHA-256 digest of the submission file contents; null for non-file submissions.
        */
       sha256Hash: string | null
+      /**
+       * Submitter's answer to "Did AI tools write most of your submission's code?"; null when not asked.
+       */
+      aiAssisted: boolean | null
       createdAt: Date
       createdBy: string | null
       updatedAt: Date | null
@@ -23985,6 +24108,7 @@ export namespace Prisma {
     readonly esId: FieldRef<"submission", 'String'>
     readonly submittedDate: FieldRef<"submission", 'DateTime'>
     readonly sha256Hash: FieldRef<"submission", 'String'>
+    readonly aiAssisted: FieldRef<"submission", 'Boolean'>
     readonly createdAt: FieldRef<"submission", 'DateTime'>
     readonly createdBy: FieldRef<"submission", 'String'>
     readonly updatedAt: FieldRef<"submission", 'DateTime'>
@@ -24187,6 +24311,11 @@ export namespace Prisma {
      * Skip the first `n` submissions.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of submissions.
+     */
     distinct?: SubmissionScalarFieldEnum | SubmissionScalarFieldEnum[]
   }
 
@@ -25625,6 +25754,11 @@ export namespace Prisma {
      * Skip the first `n` submissionPreviews.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of submissionPreviews.
+     */
     distinct?: SubmissionPreviewScalarFieldEnum | SubmissionPreviewScalarFieldEnum[]
   }
 
@@ -26769,6 +26903,11 @@ export namespace Prisma {
      * Skip the first `n` submissionConfirmationEmails.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of submissionConfirmationEmails.
+     */
     distinct?: SubmissionConfirmationEmailScalarFieldEnum | SubmissionConfirmationEmailScalarFieldEnum[]
   }
 
@@ -27973,6 +28112,11 @@ export namespace Prisma {
      * Skip the first `n` reviewOpportunities.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of reviewOpportunities.
+     */
     distinct?: ReviewOpportunityScalarFieldEnum | ReviewOpportunityScalarFieldEnum[]
   }
 
@@ -29112,6 +29256,11 @@ export namespace Prisma {
      * Skip the first `n` reviewApplications.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of reviewApplications.
+     */
     distinct?: ReviewApplicationScalarFieldEnum | ReviewApplicationScalarFieldEnum[]
   }
 
@@ -30283,6 +30432,11 @@ export namespace Prisma {
      * Skip the first `n` uploads.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of uploads.
+     */
     distinct?: UploadScalarFieldEnum | UploadScalarFieldEnum[]
   }
 
@@ -31396,6 +31550,11 @@ export namespace Prisma {
      * Skip the first `n` resourceSubmissions.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of resourceSubmissions.
+     */
     distinct?: ResourceSubmissionScalarFieldEnum | ResourceSubmissionScalarFieldEnum[]
   }
 
@@ -32434,6 +32593,11 @@ export namespace Prisma {
      * Skip the first `n` gitWebhookLogs.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of gitWebhookLogs.
+     */
     distinct?: GitWebhookLogScalarFieldEnum | GitWebhookLogScalarFieldEnum[]
   }
 
@@ -33451,6 +33615,11 @@ export namespace Prisma {
      * Skip the first `n` submissionAccessAudits.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of submissionAccessAudits.
+     */
     distinct?: SubmissionAccessAuditScalarFieldEnum | SubmissionAccessAuditScalarFieldEnum[]
   }
 
@@ -34492,6 +34661,11 @@ export namespace Prisma {
      * Skip the first `n` llmProviders.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of llmProviders.
+     */
     distinct?: LlmProviderScalarFieldEnum | LlmProviderScalarFieldEnum[]
   }
 
@@ -34740,6 +34914,7 @@ export namespace Prisma {
     id: string | null
     providerId: string | null
     name: string | null
+    displayName: string | null
     description: string | null
     icon: string | null
     url: string | null
@@ -34751,6 +34926,7 @@ export namespace Prisma {
     id: string | null
     providerId: string | null
     name: string | null
+    displayName: string | null
     description: string | null
     icon: string | null
     url: string | null
@@ -34762,6 +34938,7 @@ export namespace Prisma {
     id: number
     providerId: number
     name: number
+    displayName: number
     description: number
     icon: number
     url: number
@@ -34775,6 +34952,7 @@ export namespace Prisma {
     id?: true
     providerId?: true
     name?: true
+    displayName?: true
     description?: true
     icon?: true
     url?: true
@@ -34786,6 +34964,7 @@ export namespace Prisma {
     id?: true
     providerId?: true
     name?: true
+    displayName?: true
     description?: true
     icon?: true
     url?: true
@@ -34797,6 +34976,7 @@ export namespace Prisma {
     id?: true
     providerId?: true
     name?: true
+    displayName?: true
     description?: true
     icon?: true
     url?: true
@@ -34881,6 +35061,7 @@ export namespace Prisma {
     id: string
     providerId: string
     name: string
+    displayName: string | null
     description: string
     icon: string | null
     url: string | null
@@ -34909,6 +35090,7 @@ export namespace Prisma {
     id?: boolean
     providerId?: boolean
     name?: boolean
+    displayName?: boolean
     description?: boolean
     icon?: boolean
     url?: boolean
@@ -34923,6 +35105,7 @@ export namespace Prisma {
     id?: boolean
     providerId?: boolean
     name?: boolean
+    displayName?: boolean
     description?: boolean
     icon?: boolean
     url?: boolean
@@ -34935,6 +35118,7 @@ export namespace Prisma {
     id?: boolean
     providerId?: boolean
     name?: boolean
+    displayName?: boolean
     description?: boolean
     icon?: boolean
     url?: boolean
@@ -34947,6 +35131,7 @@ export namespace Prisma {
     id?: boolean
     providerId?: boolean
     name?: boolean
+    displayName?: boolean
     description?: boolean
     icon?: boolean
     url?: boolean
@@ -34954,7 +35139,7 @@ export namespace Prisma {
     createdBy?: boolean
   }
 
-  export type llmModelOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "providerId" | "name" | "description" | "icon" | "url" | "createdAt" | "createdBy", ExtArgs["result"]["llmModel"]>
+  export type llmModelOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "providerId" | "name" | "displayName" | "description" | "icon" | "url" | "createdAt" | "createdBy", ExtArgs["result"]["llmModel"]>
   export type llmModelInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     provider?: boolean | llmProviderDefaultArgs<ExtArgs>
     workflows?: boolean | llmModel$workflowsArgs<ExtArgs>
@@ -34977,6 +35162,7 @@ export namespace Prisma {
       id: string
       providerId: string
       name: string
+      displayName: string | null
       description: string
       icon: string | null
       url: string | null
@@ -35410,6 +35596,7 @@ export namespace Prisma {
     readonly id: FieldRef<"llmModel", 'String'>
     readonly providerId: FieldRef<"llmModel", 'String'>
     readonly name: FieldRef<"llmModel", 'String'>
+    readonly displayName: FieldRef<"llmModel", 'String'>
     readonly description: FieldRef<"llmModel", 'String'>
     readonly icon: FieldRef<"llmModel", 'String'>
     readonly url: FieldRef<"llmModel", 'String'>
@@ -35611,6 +35798,11 @@ export namespace Prisma {
      * Skip the first `n` llmModels.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of llmModels.
+     */
     distinct?: LlmModelScalarFieldEnum | LlmModelScalarFieldEnum[]
   }
 
@@ -36693,6 +36885,11 @@ export namespace Prisma {
      * Skip the first `n` aiWorkflowRunItemVotes.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiWorkflowRunItemVotes.
+     */
     distinct?: AiWorkflowRunItemVoteScalarFieldEnum | AiWorkflowRunItemVoteScalarFieldEnum[]
   }
 
@@ -37751,6 +37948,11 @@ export namespace Prisma {
      * Skip the first `n` aiWorkflowRunItemCommentVotes.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiWorkflowRunItemCommentVotes.
+     */
     distinct?: AiWorkflowRunItemCommentVoteScalarFieldEnum | AiWorkflowRunItemCommentVoteScalarFieldEnum[]
   }
 
@@ -38995,6 +39197,11 @@ export namespace Prisma {
      * Skip the first `n` aiWorkflows.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiWorkflows.
+     */
     distinct?: AiWorkflowScalarFieldEnum | AiWorkflowScalarFieldEnum[]
   }
 
@@ -40328,6 +40535,11 @@ export namespace Prisma {
      * Skip the first `n` aiWorkflowRuns.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiWorkflowRuns.
+     */
     distinct?: AiWorkflowRunScalarFieldEnum | AiWorkflowRunScalarFieldEnum[]
   }
 
@@ -41505,6 +41717,11 @@ export namespace Prisma {
      * Skip the first `n` aiWorkflowRunItems.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiWorkflowRunItems.
+     */
     distinct?: AiWorkflowRunItemScalarFieldEnum | AiWorkflowRunItemScalarFieldEnum[]
   }
 
@@ -42681,6 +42898,11 @@ export namespace Prisma {
      * Skip the first `n` aiWorkflowRunItemComments.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiWorkflowRunItemComments.
+     */
     distinct?: AiWorkflowRunItemCommentScalarFieldEnum | AiWorkflowRunItemCommentScalarFieldEnum[]
   }
 
@@ -43954,6 +44176,11 @@ export namespace Prisma {
      * Skip the first `n` aiReviewConfigs.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiReviewConfigs.
+     */
     distinct?: AiReviewConfigScalarFieldEnum | AiReviewConfigScalarFieldEnum[]
   }
 
@@ -45243,6 +45470,11 @@ export namespace Prisma {
      * Skip the first `n` aiReviewTemplateConfigs.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiReviewTemplateConfigs.
+     */
     distinct?: AiReviewTemplateConfigScalarFieldEnum | AiReviewTemplateConfigScalarFieldEnum[]
   }
 
@@ -46409,6 +46641,11 @@ export namespace Prisma {
      * Skip the first `n` aiReviewTemplateConfigWorkflows.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiReviewTemplateConfigWorkflows.
+     */
     distinct?: AiReviewTemplateConfigWorkflowScalarFieldEnum | AiReviewTemplateConfigWorkflowScalarFieldEnum[]
   }
 
@@ -47535,6 +47772,11 @@ export namespace Prisma {
      * Skip the first `n` aiReviewConfigWorkflows.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiReviewConfigWorkflows.
+     */
     distinct?: AiReviewConfigWorkflowScalarFieldEnum | AiReviewConfigWorkflowScalarFieldEnum[]
   }
 
@@ -48728,6 +48970,11 @@ export namespace Prisma {
      * Skip the first `n` aiReviewDecisions.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiReviewDecisions.
+     */
     distinct?: AiReviewDecisionScalarFieldEnum | AiReviewDecisionScalarFieldEnum[]
   }
 
@@ -49862,6 +50109,11 @@ export namespace Prisma {
      * Skip the first `n` aiReviewDecisionEscalations.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of aiReviewDecisionEscalations.
+     */
     distinct?: AiReviewDecisionEscalationScalarFieldEnum | AiReviewDecisionEscalationScalarFieldEnum[]
   }
 
@@ -50920,6 +51172,11 @@ export namespace Prisma {
      * Skip the first `n` challengeReviewContexts.
      */
     skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of challengeReviewContexts.
+     */
     distinct?: ChallengeReviewContextScalarFieldEnum | ChallengeReviewContextScalarFieldEnum[]
   }
 
@@ -51407,6 +51664,7 @@ export namespace Prisma {
     esId: 'esId',
     submittedDate: 'submittedDate',
     sha256Hash: 'sha256Hash',
+    aiAssisted: 'aiAssisted',
     createdAt: 'createdAt',
     createdBy: 'createdBy',
     updatedAt: 'updatedAt',
@@ -51557,6 +51815,7 @@ export namespace Prisma {
     id: 'id',
     providerId: 'providerId',
     name: 'name',
+    displayName: 'displayName',
     description: 'description',
     icon: 'icon',
     url: 'url',
@@ -53585,6 +53844,7 @@ export namespace Prisma {
     esId?: UuidNullableFilter<"submission"> | string | null
     submittedDate?: DateTimeNullableFilter<"submission"> | Date | string | null
     sha256Hash?: StringNullableFilter<"submission"> | string | null
+    aiAssisted?: BoolNullableFilter<"submission"> | boolean | null
     createdAt?: DateTimeFilter<"submission"> | Date | string
     createdBy?: StringNullableFilter<"submission"> | string | null
     updatedAt?: DateTimeNullableFilter<"submission"> | Date | string | null
@@ -53631,6 +53891,7 @@ export namespace Prisma {
     esId?: SortOrderInput | SortOrder
     submittedDate?: SortOrderInput | SortOrder
     sha256Hash?: SortOrderInput | SortOrder
+    aiAssisted?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     createdBy?: SortOrderInput | SortOrder
     updatedAt?: SortOrderInput | SortOrder
@@ -53680,6 +53941,7 @@ export namespace Prisma {
     esId?: UuidNullableFilter<"submission"> | string | null
     submittedDate?: DateTimeNullableFilter<"submission"> | Date | string | null
     sha256Hash?: StringNullableFilter<"submission"> | string | null
+    aiAssisted?: BoolNullableFilter<"submission"> | boolean | null
     createdAt?: DateTimeFilter<"submission"> | Date | string
     createdBy?: StringNullableFilter<"submission"> | string | null
     updatedAt?: DateTimeNullableFilter<"submission"> | Date | string | null
@@ -53726,6 +53988,7 @@ export namespace Prisma {
     esId?: SortOrderInput | SortOrder
     submittedDate?: SortOrderInput | SortOrder
     sha256Hash?: SortOrderInput | SortOrder
+    aiAssisted?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     createdBy?: SortOrderInput | SortOrder
     updatedAt?: SortOrderInput | SortOrder
@@ -53770,6 +54033,7 @@ export namespace Prisma {
     esId?: UuidNullableWithAggregatesFilter<"submission"> | string | null
     submittedDate?: DateTimeNullableWithAggregatesFilter<"submission"> | Date | string | null
     sha256Hash?: StringNullableWithAggregatesFilter<"submission"> | string | null
+    aiAssisted?: BoolNullableWithAggregatesFilter<"submission"> | boolean | null
     createdAt?: DateTimeWithAggregatesFilter<"submission"> | Date | string
     createdBy?: StringNullableWithAggregatesFilter<"submission"> | string | null
     updatedAt?: DateTimeNullableWithAggregatesFilter<"submission"> | Date | string | null
@@ -54465,6 +54729,7 @@ export namespace Prisma {
     id?: StringFilter<"llmModel"> | string
     providerId?: StringFilter<"llmModel"> | string
     name?: StringFilter<"llmModel"> | string
+    displayName?: StringNullableFilter<"llmModel"> | string | null
     description?: StringFilter<"llmModel"> | string
     icon?: StringNullableFilter<"llmModel"> | string | null
     url?: StringNullableFilter<"llmModel"> | string | null
@@ -54478,6 +54743,7 @@ export namespace Prisma {
     id?: SortOrder
     providerId?: SortOrder
     name?: SortOrder
+    displayName?: SortOrderInput | SortOrder
     description?: SortOrder
     icon?: SortOrderInput | SortOrder
     url?: SortOrderInput | SortOrder
@@ -54494,6 +54760,7 @@ export namespace Prisma {
     OR?: llmModelWhereInput[]
     NOT?: llmModelWhereInput | llmModelWhereInput[]
     providerId?: StringFilter<"llmModel"> | string
+    displayName?: StringNullableFilter<"llmModel"> | string | null
     description?: StringFilter<"llmModel"> | string
     icon?: StringNullableFilter<"llmModel"> | string | null
     url?: StringNullableFilter<"llmModel"> | string | null
@@ -54507,6 +54774,7 @@ export namespace Prisma {
     id?: SortOrder
     providerId?: SortOrder
     name?: SortOrder
+    displayName?: SortOrderInput | SortOrder
     description?: SortOrder
     icon?: SortOrderInput | SortOrder
     url?: SortOrderInput | SortOrder
@@ -54524,6 +54792,7 @@ export namespace Prisma {
     id?: StringWithAggregatesFilter<"llmModel"> | string
     providerId?: StringWithAggregatesFilter<"llmModel"> | string
     name?: StringWithAggregatesFilter<"llmModel"> | string
+    displayName?: StringNullableWithAggregatesFilter<"llmModel"> | string | null
     description?: StringWithAggregatesFilter<"llmModel"> | string
     icon?: StringNullableWithAggregatesFilter<"llmModel"> | string | null
     url?: StringNullableWithAggregatesFilter<"llmModel"> | string | null
@@ -57175,6 +57444,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -57220,6 +57490,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -57265,6 +57536,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -57310,6 +57582,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -57355,6 +57628,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -57391,6 +57665,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -57426,6 +57701,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -58200,6 +58476,7 @@ export namespace Prisma {
   export type llmModelCreateInput = {
     id?: string
     name: string
+    displayName?: string | null
     description: string
     icon?: string | null
     url?: string | null
@@ -58213,6 +58490,7 @@ export namespace Prisma {
     id?: string
     providerId: string
     name: string
+    displayName?: string | null
     description: string
     icon?: string | null
     url?: string | null
@@ -58224,6 +58502,7 @@ export namespace Prisma {
   export type llmModelUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
     description?: StringFieldUpdateOperationsInput | string
     icon?: NullableStringFieldUpdateOperationsInput | string | null
     url?: NullableStringFieldUpdateOperationsInput | string | null
@@ -58237,6 +58516,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     providerId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
     description?: StringFieldUpdateOperationsInput | string
     icon?: NullableStringFieldUpdateOperationsInput | string | null
     url?: NullableStringFieldUpdateOperationsInput | string | null
@@ -58249,6 +58529,7 @@ export namespace Prisma {
     id?: string
     providerId: string
     name: string
+    displayName?: string | null
     description: string
     icon?: string | null
     url?: string | null
@@ -58259,6 +58540,7 @@ export namespace Prisma {
   export type llmModelUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
     description?: StringFieldUpdateOperationsInput | string
     icon?: NullableStringFieldUpdateOperationsInput | string | null
     url?: NullableStringFieldUpdateOperationsInput | string | null
@@ -58270,6 +58552,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     providerId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
     description?: StringFieldUpdateOperationsInput | string
     icon?: NullableStringFieldUpdateOperationsInput | string | null
     url?: NullableStringFieldUpdateOperationsInput | string | null
@@ -60921,6 +61204,7 @@ export namespace Prisma {
     esId?: SortOrder
     submittedDate?: SortOrder
     sha256Hash?: SortOrder
+    aiAssisted?: SortOrder
     createdAt?: SortOrder
     createdBy?: SortOrder
     updatedAt?: SortOrder
@@ -60969,6 +61253,7 @@ export namespace Prisma {
     esId?: SortOrder
     submittedDate?: SortOrder
     sha256Hash?: SortOrder
+    aiAssisted?: SortOrder
     createdAt?: SortOrder
     createdBy?: SortOrder
     updatedAt?: SortOrder
@@ -61005,6 +61290,7 @@ export namespace Prisma {
     esId?: SortOrder
     submittedDate?: SortOrder
     sha256Hash?: SortOrder
+    aiAssisted?: SortOrder
     createdAt?: SortOrder
     createdBy?: SortOrder
     updatedAt?: SortOrder
@@ -61696,6 +61982,7 @@ export namespace Prisma {
     id?: SortOrder
     providerId?: SortOrder
     name?: SortOrder
+    displayName?: SortOrder
     description?: SortOrder
     icon?: SortOrder
     url?: SortOrder
@@ -61707,6 +61994,7 @@ export namespace Prisma {
     id?: SortOrder
     providerId?: SortOrder
     name?: SortOrder
+    displayName?: SortOrder
     description?: SortOrder
     icon?: SortOrder
     url?: SortOrder
@@ -61718,6 +62006,7 @@ export namespace Prisma {
     id?: SortOrder
     providerId?: SortOrder
     name?: SortOrder
+    displayName?: SortOrder
     description?: SortOrder
     icon?: SortOrder
     url?: SortOrder
@@ -66486,6 +66775,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -66530,6 +66820,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -66711,6 +67002,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -66755,6 +67047,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -67226,6 +67519,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -67270,6 +67564,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -67385,6 +67680,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -67429,6 +67725,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -67673,6 +67970,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -67717,6 +68015,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -67824,6 +68123,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -67868,6 +68168,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -68633,6 +68934,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -68677,6 +68979,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -68737,6 +69040,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -68781,6 +69085,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -68825,6 +69130,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -68869,6 +69175,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -68929,6 +69236,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -68973,6 +69281,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -69163,6 +69472,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -69207,6 +69517,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -69280,6 +69591,7 @@ export namespace Prisma {
     esId?: UuidNullableFilter<"submission"> | string | null
     submittedDate?: DateTimeNullableFilter<"submission"> | Date | string | null
     sha256Hash?: StringNullableFilter<"submission"> | string | null
+    aiAssisted?: BoolNullableFilter<"submission"> | boolean | null
     createdAt?: DateTimeFilter<"submission"> | Date | string
     createdBy?: StringNullableFilter<"submission"> | string | null
     updatedAt?: DateTimeNullableFilter<"submission"> | Date | string | null
@@ -69316,6 +69628,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -69360,6 +69673,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -69420,6 +69734,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -69464,6 +69779,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -69508,6 +69824,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -69552,6 +69869,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -69612,6 +69930,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -69656,6 +69975,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -69675,6 +69995,7 @@ export namespace Prisma {
   export type llmModelCreateWithoutProviderInput = {
     id?: string
     name: string
+    displayName?: string | null
     description: string
     icon?: string | null
     url?: string | null
@@ -69686,6 +70007,7 @@ export namespace Prisma {
   export type llmModelUncheckedCreateWithoutProviderInput = {
     id?: string
     name: string
+    displayName?: string | null
     description: string
     icon?: string | null
     url?: string | null
@@ -69727,6 +70049,7 @@ export namespace Prisma {
     id?: StringFilter<"llmModel"> | string
     providerId?: StringFilter<"llmModel"> | string
     name?: StringFilter<"llmModel"> | string
+    displayName?: StringNullableFilter<"llmModel"> | string | null
     description?: StringFilter<"llmModel"> | string
     icon?: StringNullableFilter<"llmModel"> | string | null
     url?: StringNullableFilter<"llmModel"> | string | null
@@ -69979,6 +70302,7 @@ export namespace Prisma {
   export type llmModelCreateWithoutWorkflowsInput = {
     id?: string
     name: string
+    displayName?: string | null
     description: string
     icon?: string | null
     url?: string | null
@@ -69991,6 +70315,7 @@ export namespace Prisma {
     id?: string
     providerId: string
     name: string
+    displayName?: string | null
     description: string
     icon?: string | null
     url?: string | null
@@ -70168,6 +70493,7 @@ export namespace Prisma {
   export type llmModelUpdateWithoutWorkflowsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
     description?: StringFieldUpdateOperationsInput | string
     icon?: NullableStringFieldUpdateOperationsInput | string | null
     url?: NullableStringFieldUpdateOperationsInput | string | null
@@ -70180,6 +70506,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     providerId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
     description?: StringFieldUpdateOperationsInput | string
     icon?: NullableStringFieldUpdateOperationsInput | string | null
     url?: NullableStringFieldUpdateOperationsInput | string | null
@@ -70387,6 +70714,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -70431,6 +70759,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -70576,6 +70905,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -70620,6 +70950,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -71935,6 +72266,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -71979,6 +72311,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -72116,6 +72449,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -72160,6 +72494,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -73339,6 +73674,7 @@ export namespace Prisma {
     esId?: string | null
     submittedDate?: Date | string | null
     sha256Hash?: string | null
+    aiAssisted?: boolean | null
     createdAt?: Date | string
     createdBy?: string | null
     updatedAt?: Date | string | null
@@ -73374,6 +73710,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -73418,6 +73755,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -73462,6 +73800,7 @@ export namespace Prisma {
     esId?: NullableStringFieldUpdateOperationsInput | string | null
     submittedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sha256Hash?: NullableStringFieldUpdateOperationsInput | string | null
+    aiAssisted?: NullableBoolFieldUpdateOperationsInput | boolean | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -73472,6 +73811,7 @@ export namespace Prisma {
   export type llmModelCreateManyProviderInput = {
     id?: string
     name: string
+    displayName?: string | null
     description: string
     icon?: string | null
     url?: string | null
@@ -73482,6 +73822,7 @@ export namespace Prisma {
   export type llmModelUpdateWithoutProviderInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
     description?: StringFieldUpdateOperationsInput | string
     icon?: NullableStringFieldUpdateOperationsInput | string | null
     url?: NullableStringFieldUpdateOperationsInput | string | null
@@ -73493,6 +73834,7 @@ export namespace Prisma {
   export type llmModelUncheckedUpdateWithoutProviderInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
     description?: StringFieldUpdateOperationsInput | string
     icon?: NullableStringFieldUpdateOperationsInput | string | null
     url?: NullableStringFieldUpdateOperationsInput | string | null
@@ -73504,6 +73846,7 @@ export namespace Prisma {
   export type llmModelUncheckedUpdateManyWithoutProviderInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
     description?: StringFieldUpdateOperationsInput | string
     icon?: NullableStringFieldUpdateOperationsInput | string | null
     url?: NullableStringFieldUpdateOperationsInput | string | null

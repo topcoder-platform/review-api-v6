@@ -13,17 +13,17 @@ import {
   AppealResponseRequestDto,
   AppealResponseResponseDto,
   mapAppealResponseRequestToDto,
-} from 'src/dto/appeal.dto';
-import { PaginatedResponse, PaginationDto } from 'src/dto/pagination.dto';
-import { PrismaService } from 'src/shared/modules/global/prisma.service';
-import { PrismaErrorService } from 'src/shared/modules/global/prisma-error.service';
-import { ChallengeApiService } from 'src/shared/modules/global/challenge.service';
-import { LoggerService } from 'src/shared/modules/global/logger.service';
-import { JwtUser, isAdmin } from 'src/shared/modules/global/jwt.service';
-import { ResourcePrismaService } from 'src/shared/modules/global/resource-prisma.service';
-import { CommonConfig } from 'src/shared/config/common.config';
-import { ChallengeStatus } from 'src/shared/enums/challengeStatus.enum';
-import { EventBusService } from 'src/shared/modules/global/eventBus.service';
+} from '../../dto/appeal.dto';
+import { PaginatedResponse, PaginationDto } from '../../dto/pagination.dto';
+import { PrismaService } from '../../shared/modules/global/prisma.service';
+import { PrismaErrorService } from '../../shared/modules/global/prisma-error.service';
+import { ChallengeApiService } from '../../shared/modules/global/challenge.service';
+import { LoggerService } from '../../shared/modules/global/logger.service';
+import { JwtUser, isAdmin } from '../../shared/modules/global/jwt.service';
+import { ResourcePrismaService } from '../../shared/modules/global/resource-prisma.service';
+import { CommonConfig } from '../../shared/config/common.config';
+import { ChallengeStatus } from '../../shared/enums/challengeStatus.enum';
+import { EventBusService } from '../../shared/modules/global/eventBus.service';
 
 @Injectable()
 export class AppealService {
@@ -86,39 +86,26 @@ export class AppealService {
       return where;
     }
 
-    const candidateAppeals = await this.prisma.appeal.findMany({
-      where,
-      select: {
-        reviewItemComment: {
-          select: {
-            reviewItem: {
-              select: {
-                review: {
-                  select: {
-                    submission: {
-                      select: {
-                        challengeId: true,
-                      },
-                    },
-                  },
-                },
-              },
+    // Group in PostgreSQL so the API never materializes one row per appeal
+    // just to discover the challenges needed for the visibility check.
+    const challenges = await this.prisma.submission.groupBy({
+      by: ['challengeId'],
+      where: {
+        challengeId: { not: null },
+        review: {
+          some: {
+            reviewItems: {
+              some: { reviewItemComments: { some: { appeal: { is: where } } } },
             },
           },
         },
       },
     });
-
     const candidateChallengeIds = Array.from(
       new Set(
-        candidateAppeals
-          .map((appeal) =>
-            String(
-              appeal.reviewItemComment?.reviewItem?.review?.submission
-                ?.challengeId ?? '',
-            ).trim(),
-          )
-          .filter((challengeId) => challengeId.length > 0),
+        challenges
+          .map(({ challengeId }) => challengeId?.trim())
+          .filter((id): id is string => Boolean(id)),
       ),
     );
 
