@@ -6,6 +6,7 @@ jest.mock('nanoid', () => ({
 import { UnauthorizedException } from '@nestjs/common';
 import { MyReviewService } from './myReview.service';
 import { ChallengeStatus } from '../../shared/enums/challengeStatus.enum';
+import { UserRole } from '../../shared/enums/userRole.enum';
 
 describe('MyReviewService', () => {
   let service: MyReviewService;
@@ -325,6 +326,24 @@ describe('MyReviewService', () => {
     expect(queryDetails.values).toEqual(
       expect.arrayContaining(['admin-member-id', 'reviewer-role-id']),
     );
+  });
+
+  it('binds the admin member ID through the resource column on the active challenges page', async () => {
+    challengePrismaMock.$queryRaw
+      .mockResolvedValueOnce([{ total: 1n }])
+      .mockResolvedValueOnce([]);
+
+    await service.getMyReviews(
+      { isMachine: false, roles: [UserRole.Admin], userId: '123' },
+      { sortBy: 'phaseEndDate', sortOrder: 'asc' },
+      { page: 1, perPage: 50 },
+    );
+
+    const rowQuery = challengePrismaMock.$queryRaw.mock.calls[1][0];
+    const { sql, values } = rowQuery.inspect();
+    expect(sql).toContain('r."memberId" = ?');
+    expect(sql).not.toMatch(/\?\s+IS\s+NOT\s+NULL/i);
+    expect(values).toContain('123');
   });
 
   it('uses challenge-level pagination for an admin past-role filter', async () => {
