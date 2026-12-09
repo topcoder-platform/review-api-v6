@@ -15,5 +15,13 @@
   "branch": "develop",
   "images": {
     "review-api-v6": "review-api-v6"
+  },
+  "imageUsers": {
+    "review-api-v6": "app"
+  },
+  "devJwtParameters": {
+    "review-api-v6": [
+      "/config/common/global-appvar/JWT_ISSUER_POLICIES"
+    ]
   }
 }

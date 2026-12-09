@@ -317,7 +317,7 @@ export class MyReviewService {
       const adminResourceJoin = Prisma.sql`
           LEFT JOIN resources."Resource" r
             ON r."challengeId" = c.id
-           AND ${normalizedUserId} IS NOT NULL AND r."memberId" = ${normalizedUserId}
+           AND r."memberId" = ${normalizedUserId}
       `;
       baseJoins.push(
         adminResourceJoin,
