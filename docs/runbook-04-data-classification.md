@@ -1,5 +1,11 @@
 # review-api-v6 — Data flow and classification
 
+## Personally identifiable information (PII)
+
+**Submissions and evaluations.** Submission and review records link members to artifacts, scores, reviews and appeals. Uploaded documents, extracted previews, reviewer comments or appeal text may contain names, contact details or identifying work. Apply the challenge’s disclosure rules separately to the original artifact and any derivative. [schema.prisma](../prisma/schema.prisma) · [submission.service.ts](../src/api/submission/submission.service.ts) · [SUBMISSION_PREVIEWS.md](../docs/SUBMISSION_PREVIEWS.md)
+
+**Contact requests.** The contact workflow resolves requester and manager or copilot email addresses for notification. Restrict the message, recipient list and any links to nonpublic submissions in exports or incident evidence. [contactRequests.service.ts](../src/api/contact/contactRequests.service.ts)
+
 ## Data in motion
 
 A client obtains a file reference from the upload service and submits it with metadata. Review applies challenge, phase and caller constraints before accepting the submission. Scoring, screening or preview processing can continue asynchronously. Review and appeal writes reference the stored submission, scorecard and reviewer context.
