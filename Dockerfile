@@ -49,4 +49,6 @@ ADD --checksum=sha256:b1711d12bae51838581281e23b6cb97b1074016873b4dafc80ed140024
     https://truststore.pki.rds.amazonaws.com/us-east-1/us-east-1-bundle.pem /etc/ssl/certs/rds-us-east-1.pem
 
 USER app
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD ["node", "-e", "const r=require('node:http').get('http://127.0.0.1:3000/v6/reviews/healthcheck',r=>{r.resume();process.exit(r.statusCode>=200&&r.statusCode<300?0:1)});r.setTimeout(4000,()=>{r.destroy();process.exit(1)});r.on('error',()=>process.exit(1))"]
 CMD ["./appStartUp.sh"]
