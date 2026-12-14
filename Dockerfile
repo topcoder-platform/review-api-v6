@@ -27,7 +27,7 @@ FROM alpine:${ALPINE_VERSION} AS runtime
 
 ARG NODE_VERSION
 RUN apk upgrade --no-cache \
-    && apk add --no-cache 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' bash 'nodejs-current~26.13.1' "zlib>=1.4-r0" \
+    && apk add --no-cache 'sqlite-libs>=3.54.1-r0' 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' bash 'nodejs-current~26.13.1' "zlib>=1.4-r0" \
     && test "$(node -p 'process.versions.node')" = "${NODE_VERSION}" \
     && addgroup -S app \
     && adduser -S -D -H -u 10001 -G app app
