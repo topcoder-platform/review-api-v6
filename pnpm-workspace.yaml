@@ -25,7 +25,7 @@ overrides:
   'body-parser@^2': 2.4.0
   'glob@>=9': 14.0.7
   'minimatch@<9': file:tools/minimatch-compat
-  'minimatch@>=9': 11.0.8
+  'minimatch@>=9': 11.0.10
   # Keep the S3 client and presigner on the same Smithy implementation.
   '@aws-sdk/core@^3.975.3': 3.975.3
   '@aws-sdk/signature-v4-multi-region@^3.996.41': 3.996.41
@@ -49,7 +49,7 @@ overrides:
   path-to-regexp: 8.4.2
   'picomatch@^2.0.0': 2.3.2
   'picomatch@^4.0.0': 4.0.5
-  'protobufjs@^8.0.0': 8.7.1
+  'protobufjs@^8.0.0': 8.8.1
   'terser-webpack-plugin@>=5.0.0 <5.6.1': 5.6.1
   'webpack@^5': 5.104.1
   'yaml@^1': 1.10.3

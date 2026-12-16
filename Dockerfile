@@ -27,7 +27,7 @@ FROM alpine:${ALPINE_VERSION} AS runtime
 
 ARG NODE_VERSION
 RUN apk upgrade --no-cache \
-    && apk add --no-cache 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' bash 'nodejs-current~26.13.1' "zlib>=1.4-r0" \
+    && apk add --no-cache 'sqlite-libs>=3.54.1-r0' 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' bash 'nodejs-current~26.13.1' "zlib>=1.4-r0" \
     && test "$(node -p 'process.versions.node')" = "${NODE_VERSION}" \
     && addgroup -S app \
     && adduser -S -D -H -u 10001 -G app app
@@ -49,4 +49,6 @@ ADD --checksum=sha256:b1711d12bae51838581281e23b6cb97b1074016873b4dafc80ed140024
     https://truststore.pki.rds.amazonaws.com/us-east-1/us-east-1-bundle.pem /etc/ssl/certs/rds-us-east-1.pem
 
 USER app
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD ["node", "-e", "const r=require('node:http').get('http://127.0.0.1:3000/v6/reviews/healthcheck',r=>{r.resume();process.exit(r.statusCode>=200&&r.statusCode<300?0:1)});r.setTimeout(4000,()=>{r.destroy();process.exit(1)});r.on('error',()=>process.exit(1))"]
 CMD ["./appStartUp.sh"]
